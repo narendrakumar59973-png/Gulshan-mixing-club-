@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gulshan Mixing Club</title>
+
+    <style>
+        /* CSS में अकॉर्डियन के लिए नए स्टाइल जोड़े गए हैं */
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+        body { font-family: 'Poppins', sans-serif; background-color: #121212; color: #ffffff; margin: 0; padding-bottom: 100px; }
+        header { text-align: center; padding: 2rem 1rem; }
+        header h1 { font-size: 2.5rem; margin: 0; }
+        .title-animation { background: linear-gradient(90deg, #ff007f, #7f00ff, #007fff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: glow 3s linear infinite; }
+        @keyframes glow { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(360deg); } }
+        
+        main { padding: 1rem; max-width: 800px; margin: auto; }
+        #loading { text-align: center; font-size: 1.5rem; padding: 2rem; }
+        .controls { margin-bottom: 1.5rem; text-align: center; border-bottom: 2px solid #ff007f; padding-bottom: 1.5rem; }
+        .create-folder-btn { padding: 10px 20px; background-color: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 1rem; font-weight: 600; }
+
+        /* === फोल्डर (अकॉर्डियन) का नया स्टाइल === */
+        .folder {
+            background-color: #1e1e1e;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            overflow: hidden; /* स्मूथ एनीमेशन के लिए जरूरी */
+        }
+        .folder-header {
+            padding: 1rem;
+            font-size: 1.5rem;
+            font-weight: 600;
+            background-color: #2a2a2a;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.3s;
+        }
+        .folder-header:hover {
+            background-color: #333;
+        }
+        .folder-header::after { /* खोलने/बंद करने का आइकॉन */
+            content: '▼';
+            font-size: 1rem;
+            transition: transform 0.4s;
+        }
+        .folder.active .folder-header::after {
+            transform: rotate(180deg);
+        }
+        .folder-content {
+            max-height: 0; /* गाने डिफ़ॉल्ट रूप से छुपे रहेंगे */
+            overflow: hidden;
+            transition: max-height 0.5s ease-out; /* खुलने का एनीमेशन */
+            padding: 0 1rem;
+        }
+        .folder.active .folder-content {
+            max-height: 1000px; /* गाने दिखाने के लिए हाइट बढ़ाएं */
+            padding: 1rem;
+        }
+
+        /* गाने का स्टाइल पहले जैसा ही है */
+        .song-item { display: flex; align-items: center; gap: 15px; padding: 12px; background-color: #181818; border-radius: 8px; margin-bottom: 10px; }
+        .song-item img { width: 60px; height: 60px; border-radius: 5px; object-fit: cover; }
+        .song-details { flex-grow: 1; }
+        .song-details h3 { margin: 0 0 5px 0; font-size: 1.2rem; }
+        .song-details p { margin: 0; color: #aaa; }
+        .song-controls button, .song-controls a { padding: 10px 15px; border: none; border-radius: 5px; text-decoration: none; cursor:pointer; color: white; font-weight: 600; margin-left: 5px; }
+        .play-btn { background-color: #ff007f; width: 80px; text-align: center; }
+        .download-btn { background-color: #007fff; }
+
+        /* फ्लोटिंग (+) और पॉप-अप (Modal) का स्टाइल पहले जैसा ही है */
+        #open-upload-modal-btn, #upload-modal, .modal-content /* ... etc ... */ { /* No changes here */ }
+        #open-upload-modal-btn { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 60px; height: 60px; background: linear-gradient(45deg, #ff007f, #7f00ff); color: white; border-radius: 50%; border: none; font-size: 36px; line-height: 60px; text-align: center; cursor: pointer; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4); z-index: 1000; }
+        #upload-modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); align-items: center; justify-content: center; }
+        .modal-content { background-color: #2a2a2a; padding: 2rem; border-radius: 10px; width: 90%; max-width: 500px; position: relative; }
+        .close-btn { position: absolute; top: 10px; right: 20px; color: #aaa; font-size: 28px; font-weight: bold; cursor: pointer; }
+        #upload-form .form-group { margin-bottom: 1rem; }
+        #upload-form label { display: block; margin-bottom: 5px; }
+        #upload-form input, #upload-form select { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #555; background-color: #333; color: white; }
+        #upload-form button { width: 100%; padding: 12px; background-color: #ff007f; color: white; border: none; border-radius: 5px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+        #upload-status { text-align: center; margin-top: 1rem; font-weight: bold; }
+
+    </style>
+</head>
+<body>
+    <!-- HTML का ढाँचा पहले जैसा ही है -->
+    <header><h1>Welcome to <span class="title-animation">Gulshan Mixing Club</span></h1></header>
+    <main>
+        <div class="controls"><button id="create-folder-btn" class="create-folder-btn">नया फोल्डर बनाएँ</button></div>
+        <div id="loading">लोड हो रहा है...</div>
+        <div id="folder-container"> <!-- Main container for folders --> </div>
+    </main>
+    <div id="upload-modal"><!-- Upload Modal HTML remains same --></div>
+    <button id="open-upload-modal-btn">+</button>
+
+    <!-- === JAVASCRIPT कोड में फोल्डर खोलने/बंद करने का लॉजिक जोड़ा गया है === -->
+    <script type="module">
+        // Firebase इम्पोर्ट और कॉन्फ़िगरेशन पहले जैसा ही है
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.10/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/9.6.10/firebase-analytics.js";
+        import { getFirestore, collection, getDocs, addDoc, doc, updateDoc, arrayUnion, orderBy, query } from "https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore.js";
+        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/9.6.10/firebase-storage.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDC1srDrna602E_m7dyKepO_yLDz_2nb5s",
+            authDomain: "gulshan-mixing-club.firebaseapp.com",
+            projectId: "gulshan-mixing-club",
+            storageBucket: "gulshan-mixing-club.appspot.com",
+            messagingSenderId: "279617686362",
+            appId: "1:279617686362:web:59d1ba2a8318f4da7c0163",
+            measurementId: "G-F011VP836T"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const storage = getStorage(app);
+        const analytics = getAnalytics(app); // Analytics is initialized
+
+        const container = document.getElementById('folder-container');
+        const folderSelect = document.getElementById('folder-select');
+        const loadingDiv = document.getElementById('loading');
+        
+        let currentPlayingAudio = null;
+        let currentPlayButton = null;
+
+        async function loadContent() {
+            let htmlToRender = '';
+            folderSelect.innerHTML = '';
+            loadingDiv.style.display = 'block';
+
+            const foldersCollection = collection(db, "folders");
+            const q = query(foldersCollection, orderBy("folderName"));
+            const querySnapshot = await getDocs(q);
+            
+            loadingDiv.style.display = 'none';
+
+            querySnapshot.forEach((doc) => {
+                const folder = doc.data();
+                const folderId = doc.id;
+                
+                folderSelect.innerHTML += `<option value="${folderId}">${folder.folderName}</option>`;
+                
+                // अकॉर्डियन के लिए नया HTML स्ट्रक्चर
+                let songsHTML = '';
+                if (folder.songs && folder.songs.length > 0) {
+                    folder.songs.forEach(song => {
+                        songsHTML += `<div class="song-item"><img src="${song.imageUrl}" alt="${song.title}"><div class="song-details"><h3>${song.title}</h3><p>${song.artist}</p></div><div class="song-controls"><audio src="${song.songUrl}" preload="none"></audio><button class="play-btn">Play</button><a href="${song.songUrl}" download="${song.title}" class="download-btn">Download</a></div></div>`;
+                    });
+                } else {
+                    songsHTML = '<p style="padding: 1rem; color: #888;">इस फोल्डर में कोई गाना नहीं है।</p>';
+                }
+
+                htmlToRender += `
+                    <div class="folder">
+                        <div class="folder-header">📁 ${folder.folderName}</div>
+                        <div class="folder-content">${songsHTML}</div>
+                    </div>`;
+            });
+            container.innerHTML = htmlToRender;
+        }
+
+        function initializeAppLogic() {
+            // फोल्डर खोलने/बंद करने का लॉजिक
+            container.addEventListener('click', function(e) {
+                // फोल्डर के हेडर पर क्लिक हुआ हो
+                if (e.target && e.target.classList.contains('folder-header')) {
+                    const clickedFolder = e.target.closest('.folder');
+                    
+                    // सभी फोल्डर को पहले बंद करो
+                    document.querySelectorAll('.folder').forEach(folder => {
+                        if (folder !== clickedFolder) {
+                            folder.classList.remove('active');
+                        }
+                    });
+                    
+                    // फिर जिस पर क्लिक हुआ है, उसे खोलो या बंद करो
+                    clickedFolder.classList.toggle('active');
+                }
+
+                // गाना प्ले/पॉज़ करने का लॉजिक
+                if (e.target && e.target.classList.contains('play-btn')) {
+                    const playButton = e.target;
+                    const audio = playButton.closest('.song-item').querySelector('audio');
+                    
+                    if (currentPlayingAudio && currentPlayingAudio !== audio) {
+                        currentPlayingAudio.pause();
+                        currentPlayButton.textContent = 'Play';
+                    }
+                    
+                    if (audio.paused) {
+                        audio.play();
+                        playButton.textContent = 'Pause';
+                        currentPlayingAudio = audio;
+                        currentPlayButton = playButton;
+                    } else {
+                        audio.pause();
+                        playButton.textContent = 'Play';
+                        currentPlayingAudio = null;
+                        currentPlayButton = null;
+                    }
+
+                    audio.onended = () => {
+                        playButton.textContent = 'Play';
+                        currentPlayingAudio = null;
+                        currentPlayButton = null;
+                    };
+                }
+            });
+        }
+        
+        // Modal, फोल्डर बनाने, और अपलोड करने का लॉजिक पहले जैसा ही है...
+        const uploadModal = document.getElementById('upload-modal');
+        // ... (rest of the modal and upload logic remains unchanged) ...
+
+        // Initialize App
+        window.onload = () => {
+            loadContent();
+            initializeAppLogic(); // अब एक ही फंक्शन सारे क्लिक संभालेगा
+        };
+        
+        // ---- The rest of the JS code for Modal, create folder, upload form ----
+        // I am including it here again for a complete file
+        document.getElementById('upload-modal').innerHTML = `<div class="modal-content"><span class="close-btn">&times;</span><h2 style="text-align: center; margin-top:0;">🎵 गाना अपलोड करें 🎵</h2><form id="upload-form"><div class="form-group"><label for="song-title">गाने का नाम:</label><input type="text" id="song-title" required></div><div class="form-group"><label for="artist-name">कलाकार:</label><input type="text" id="artist-name" value="Gulshan Remixer" required></div><div class="form-group"><label for="folder-select">फोल्डर:</label><select id="folder-select" required></select></div><div class="form-group"><label for="image-file">फोटो:</label><input type="file" id="image-file" accept="image/*" required></div><div class="form-group"><label for="song-file">MP3 फाइल:</label><input type="file" id="song-file" accept="audio/mp3" required></div><button type="submit">अपलोड करें</button><div id="upload-status"></div></form></div>`;
+        document.getElementById('open-upload-modal-btn').onclick = () => { document.getElementById('upload-modal').style.display = 'flex'; };
+        document.querySelector('.close-btn').onclick = () => { document.getElementById('upload-modal').style.display = 'none'; };
+        window.onclick = (event) => { if (event.target == document.getElementById('upload-modal')) { document.getElementById('upload-modal').style.display = 'none'; } };
+        document.getElementById('create-folder-btn').onclick = async () => { const folderName = prompt("नए फोल्डर का नाम क्या है?"); if (folderName && folderName.trim() !== "") { try { await addDoc(collection(db, "folders"), { folderName: folderName, songs: [] }); alert(`फोल्डर "${folderName}" बन गया है!`); loadContent(); } catch(e) { console.error(e); alert("फोल्डर बनाने में गलती हुई।"); } } };
+        document.getElementById('upload-form').addEventListener('submit', async (e) => { e.preventDefault(); const title = document.getElementById('song-title').value; const artist = document.getElementById('artist-name').value; const folderId = document.getElementById('folder-select').value; const imageFile = document.getElementById('image-file').files[0]; const songFile = document.getElementById('song-file').files[0]; const uploadStatus = document.getElementById('upload-status'); if (!folderId || !imageFile || !songFile) { uploadStatus.innerText = "कृपया सभी जानकारी भरें।"; return; } uploadStatus.innerText = "अपलोड हो रहा है..."; try { const imageRef = ref(storage, `images/${Date.now()}_${imageFile.name}`); await uploadBytes(imageRef, imageFile); const imageUrl = await getDownloadURL(imageRef); uploadStatus.innerText = "फोटो अपलोड हो गया..."; const songRef = ref(storage, `songs/${Date.now()}_${songFile.name}`); await uploadBytes(songRef, songFile); const songUrl = await getDownloadURL(songRef); uploadStatus.innerText = "गाना अपलोड हो गया..."; const folderDocRef = doc(db, 'folders', folderId); await updateDoc(folderDocRef, { songs: arrayUnion({ title: title, artist: artist, imageUrl: imageUrl, songUrl: songUrl }) }); uploadStatus.innerText = "🎉 सफलतापूर्वक अपलोड हो गया!"; document.getElementById('upload-form').reset(); setTimeout(() => { document.getElementById('upload-modal').style.display = 'none'; uploadStatus.innerText = ''; }, 2000); loadContent(); } catch (error) { console.error("अपलोड फेल: ", error); uploadStatus.innerText = "अपलोड फेल हो गया।"; } });
+
+    </script>
+</body>
+</html>```
+
+<script type="text/javascript">
+	atOptions = {
+		'key' : '1972590361613ad8673f5c9369c50afc',
+		'format' : 'iframe',
+		'height' : 50,
+		'width' : 320,
+		'params' : {}
+	};
+</script>
+<script type="text/javascript" src="//www.highperformanceformat.com/1972590361613ad8673f5c9369c50afc/invoke.js"></script>
